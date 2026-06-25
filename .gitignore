@@ -1,0 +1,48 @@
+# Python
+.venv/
+venv/
+backend/venv/
+backend/vecna_env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+
+# Env
+.env
+backend/.env
+frontend/.env.local
+
+# Data / artifacts
+uploads/*
+!uploads/.gitkeep
+results/*
+!results/.gitkeep
+models_cache/*
+!models_cache/.gitkeep
+*.db
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/results/*
+!backend/results/.gitkeep
+backend/models_cache/*
+!backend/models_cache/.gitkeep
+backend/*.db
+backend/test_results/
+backend/test_assets/**/*.wav
+
+# Node
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/tsconfig.tsbuildinfo
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

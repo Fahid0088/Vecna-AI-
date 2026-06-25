@@ -1,0 +1,3 @@
+from pipeline.acoustic.acoustic_emotion import classify_acoustic_segments, load_speechbrain
+from pipeline.acoustic.feature_extractor import extract_prosody
+from pipeline.acoustic.sound_classifier import classify_sounds

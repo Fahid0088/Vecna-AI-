@@ -1,0 +1,376 @@
+VECNA AI - COMPLETE PROJECT FEATURE INVENTORY
+
+Purpose
+Vecna AI is a multimodal business conversation analysis platform. It accepts meeting audio, processes speech, text, voice tone, speaker behavior, silence patterns, background sounds, and meeting dynamics, then presents a pitch-ready dashboard with transcript, insights, risks, action items, and export options.
+
+
+1. Core Product Capabilities
+
+- Audio meeting analysis from uploaded recordings.
+- Live microphone recording from the browser.
+- Optional live audio chunk streaming to the backend through WebSocket.
+- Automatic creation of analysis jobs for uploaded or recorded audio.
+- Job-based processing workflow with queued, processing, done, and error states.
+- Real-time-ish job polling from the results page.
+- Stage-by-stage progress display for the complete AI pipeline.
+- Results page for each job using a shareable job URL.
+- Local/private processing design with local uploads, local SQLite jobs, local result files, and self-hosted model execution.
+- CPU fallback support when CUDA/GPU is unavailable, although slower.
+- Optimized sequential model loading for NVIDIA RTX 4050 / 6GB VRAM style machines.
+
+
+2. Supported Audio Inputs
+
+- Drag-and-drop audio upload.
+- Click-to-browse audio upload.
+- Browser microphone capture.
+- Browser waveform visualization while recording.
+- WebSocket live recording mode with chunk acknowledgements.
+- Fallback microphone upload if WebSocket session creation is unavailable.
+- Supported upload formats in the frontend: WAV, MP3, M4A, OGG, WEBM.
+- Backend extension fallback also allows FLAC.
+- 500 MB maximum file limit for normal uploads.
+- 200 MB maximum live stream buffer limit for microphone WebSocket sessions.
+- Server-side content type and extension validation.
+- Automatic audio duration extraction during upload when possible.
+
+
+3. Audio Preprocessing
+
+- Audio loading from file.
+- Stereo-to-mono conversion.
+- Noise reduction using stationary noise reduction.
+- Resampling to 16 kHz for speech pipeline compatibility.
+- Voice activity detection using Silero VAD.
+- Speech-region detection before transcription.
+- Silence-gap extraction from speech regions.
+- Fallback to full-audio speech segment if VAD fails.
+
+
+4. Speech Recognition / Transcription
+
+- Automatic speech recognition using faster-whisper.
+- Configurable Whisper model size from backend settings.
+- Word-level timestamps.
+- Whisper VAD filtering.
+- Configurable beam size, silence threshold, and conditioning behavior.
+- Automatic language detection through Whisper.
+- Transcript generation as timestamped utterances.
+- Transcript export to TXT from the dashboard.
+
+
+5. Speaker Diarization
+
+- Speaker diarization using pyannote speaker-diarization-3.1 when Hugging Face token is configured.
+- Pyannote model transfer to CUDA when available.
+- Configurable minimum and maximum speaker counts.
+- Heuristic diarization fallback when pyannote is unavailable or HF token is missing.
+- Heuristic fallback uses energy-based speech segments, MFCC features, and clustering.
+- Speaker labels stabilized into SPEAKER_00, SPEAKER_01, etc.
+- Adjacent same-speaker segment merging.
+- Short speaker-flip smoothing.
+- ASR word-to-speaker assignment with confidence scores.
+- Diarization diagnostics including source, speaker count, segment count, utterance count, average assignment confidence, low-confidence utterance count, and needs-review flag.
+
+
+6. Utterance Construction
+
+- Merges word timestamps and speaker diarization into utterance-level rows.
+- Splits utterances by speaker change.
+- Splits utterances by long word gaps.
+- Splits utterances by maximum utterance duration.
+- Splits utterances after sentence endings when timing suggests a new utterance.
+- Smooths short speaker flips in utterances.
+- Provides per-utterance speaker confidence.
+- Creates a fallback utterance when no speech can be transcribed.
+
+
+7. Text Emotion Analysis
+
+- Text emotion classification using j-hartmann/emotion-english-distilroberta-base.
+- Emotion scores for joy, anger, fear, sadness, surprise, disgust, and neutral.
+- GPU acceleration for transformer emotion classification when CUDA is available.
+- Neutral fallback scores when the text emotion model fails or is unavailable.
+
+
+8. Intent Classification
+
+- Zero-shot intent classification using valhalla/distilbart-mnli-12-1.
+- Per-utterance intent label and confidence score.
+- Supported intent categories:
+  agreement, objection, question, commitment, price negotiation, small talk, request, clarification, hesitation, complaint, approval.
+- Fallback to small talk intent when classifier fails.
+
+
+9. Entity Extraction
+
+- Named entity recognition using spaCy.
+- Uses en_core_web_trf when available.
+- Falls back to en_core_web_sm.
+- Falls back to blank English spaCy pipeline if model loading fails.
+- GPU-enabled spaCy path when available.
+- Per-utterance entity extraction with entity text and label.
+- Entity highlights in transcript UI.
+
+
+10. Keyword and Keyphrase Extraction
+
+- Per-utterance keyword extraction.
+- KeyBERT-based extraction using all-MiniLM-L6-v2 embeddings when available.
+- Heuristic keyword fallback when KeyBERT or sentence-transformers are unavailable.
+- 1-gram to 3-gram keyphrase support.
+- MMR/diversity-based keyword selection in KeyBERT mode.
+- Stop-word and filler-word filtering for cleaner meeting phrases.
+- Deduplication of overlapping keywords.
+- Speaker-level keyword aggregation.
+- Dashboard card for key phrases by speaker.
+
+
+11. Topic Modeling
+
+- Topic modeling using BERTopic when enough transcript text exists.
+- SentenceTransformer all-MiniLM-L6-v2 embeddings.
+- CountVectorizer with 1-gram to 3-gram phrases.
+- Automatic reduction to a practical number of topics.
+- Fallback topic extraction using TF-IDF phrase ranking.
+- Topic labels, utterance counts, and topic keywords.
+- Dashboard card for discovered topics.
+
+
+12. Acoustic Emotion and Voice Analysis
+
+- Acoustic emotion classification using SpeechBrain emotion-recognition-wav2vec2-IEMOCAP.
+- Per-utterance acoustic emotion label and confidence score.
+- Maps acoustic labels into neutral, joy, anger, sadness, and fear.
+- Neutral fallback when acoustic emotion model fails.
+- Per-utterance prosody extraction.
+- Pitch estimation.
+- RMS energy estimation.
+- Speech rate in words per second.
+- Formant F1 and F2 extraction when parselmouth is available.
+- Jitter extraction when parselmouth is available.
+- Shimmer extraction when parselmouth is available.
+- Acoustic timeline generation for charts.
+- Dashboard chart for pitch, energy, speech rate, and acoustic features.
+
+
+13. Sound Event Classification
+
+- Background / non-speech sound classification using PANNs CNN14.
+- AudioSet label support.
+- Audio resampling to 32 kHz for PANNs.
+- Chunk-based sound classification.
+- Detects meeting-relevant events such as speech, laughter, clapping, typing, door sounds, telephone sounds, music, silence, and applause.
+- Timestamped sound events with confidence scores.
+- Dashboard timeline for sound events.
+- Graceful empty result if PANNs weights are missing or model loading fails.
+
+
+14. Silence Analysis
+
+- Converts VAD speech regions into silence gaps.
+- Calculates total silence seconds.
+- Calculates silence percentage of the meeting.
+- Identifies notable silences of at least 1 second.
+- Labels silence as normal, thoughtful_pause, long_pause, or negotiation_pressure.
+- Attaches silence-after metadata to each utterance.
+- Tracks whether silence occurs at end, within a turn, or during a speaker turn change.
+- Dashboard chart for silence annotations.
+- Transcript-level silence blocks.
+
+
+15. Multimodal Fusion
+
+- Late fusion of text emotion and acoustic emotion.
+- Weighted emotion blend using text and voice signals.
+- Per-utterance fused emotion label.
+- Per-utterance fused emotion score distribution.
+- Credibility-gap detection when wording and voice affect conflict.
+- Flags cases such as neutral/positive wording with angry, fearful, or sad voice tone.
+- Adds credibility gap details to transcript rows.
+- Dashboard and transcript badges for fused emotions and credibility concerns.
+
+
+16. Speaker Behavior and Meeting Dynamics
+
+- Speaker talk-time calculation in seconds.
+- Speaker talk-time percentage.
+- Speaker turn count.
+- Interruption count based on overlapping speaker turns.
+- Question count per speaker.
+- Average response time per speaker.
+- Dominant emotion per speaker.
+- Hedging score based on cautious language.
+- Commitment score based on strong commitment language.
+- Formality score from LLM linguistic profiling when available.
+- Persuasion tactics from LLM linguistic profiling when available.
+- Deception signal hints from LLM linguistic profiling when available.
+- Behavior tags such as committed, cautious, inquisitive, or neutral.
+- Trust score heuristic.
+- Engagement score heuristic.
+- Dominant speaker detection.
+- Runner-up speaker share.
+- Dominance gap percentage.
+- Control shift count.
+- Control shift list with speaker, timestamp, and previous speaker.
+- Speaker ranking by talk share, turn count, and interruption count.
+- Dashboard cards/charts for speaker behavior and talk time.
+
+
+17. LLM Meeting Intelligence
+
+- CPU-based Llama integration through llama.cpp when GGUF model file is available.
+- LLM-generated meeting summary.
+- LLM-generated action items with speaker and urgency.
+- LLM-generated risk flags.
+- LLM-generated key moments.
+- Heuristic summary fallback if Llama model is missing.
+- Heuristic key moment generation from credibility gaps.
+- Deal readiness score from combined intent, credibility gaps, commitment, hedging, and talk-balance signals.
+- Decision recommendation: go_ahead, caution, or do_not_go.
+- Meeting analysis summary including dominant speaker, control shifts, talk-balance gap, and decision.
+- Dashboard cards for summary, action items, risk flags, key moments, deal readiness, and decision.
+
+
+18. Dashboard and Reporting UI
+
+- Results dashboard built with Next.js, TypeScript, Tailwind CSS, shadcn/ui-style components, lucide icons, and Recharts.
+- GPU status card.
+- Deal readiness meter.
+- Duration metric.
+- Speaker count and diarization confidence metric.
+- Risk flag metric.
+- Dominant speaker metric.
+- Control shifts metric.
+- Business decision metric.
+- Meeting summary card.
+- Action items card.
+- Risk flags card.
+- Key moments timeline.
+- Emotion timeline chart.
+- Emotion distribution chart.
+- Speaker talk-time chart.
+- Speaker behavior card.
+- Acoustic features chart.
+- Silence annotation chart.
+- Sound events timeline.
+- Topics card.
+- Key phrases card.
+- Module warning badge when pipeline stages fail.
+- Transcript viewer with scrollable utterance list.
+- Transcript rows show speaker, timestamp, fused emotion, intent, text, entities, credibility gaps, keywords, and silence context.
+- Dashboard supports scrolling directly to utterances through custom browser events from chart interactions.
+
+
+19. Export and Sharing
+
+- Download full analysis result as JSON.
+- Download transcript as TXT.
+- Copy current results page link.
+- Print dashboard or save to PDF using browser print.
+- Result files stored locally as JSON.
+- Job result can be retrieved again by job ID.
+
+
+20. Backend API Features
+
+- FastAPI backend.
+- Health endpoint.
+- Root endpoint with API metadata.
+- Swagger/OpenAPI docs available through FastAPI.
+- POST /upload for multipart audio uploads.
+- GET /job/{job_id} for job status and completed results.
+- GET /gpu-status for CUDA and VRAM status.
+- WebSocket /ws/stream for microphone/live audio streaming.
+- CORS configuration from settings.
+- SQLite-backed job tracking.
+- Threaded background job execution.
+- Local upload storage.
+- Local result storage.
+- Error reporting on failed jobs.
+
+
+21. Frontend API Proxy Features
+
+- Next.js API proxy for uploads.
+- Next.js API proxy for job polling.
+- Next.js API proxy for GPU status.
+- Frontend environment variable for backend URL.
+- Direct WebSocket URL generation for backend streaming.
+
+
+22. GPU and Model Management
+
+- CUDA detection.
+- GPU name reporting.
+- Total, used, reserved, and free VRAM reporting.
+- CUDA version reporting.
+- PyTorch version reporting.
+- Peak VRAM tracking during pipeline execution.
+- Explicit GPU memory cleanup between model stages.
+- Sequential model loading and unloading to fit small VRAM budgets.
+- Model manager registration for Whisper, pyannote, SpeechBrain, text emotion, intent classifier, and spaCy.
+- Llama configured to run on CPU only.
+- Scripts for GPU checking and model downloading.
+
+
+23. Reliability and Fallback Behavior
+
+- Pipeline continues when many individual modules fail.
+- module_errors list records failed stages.
+- Dashboard warning appears when some modules fail.
+- VAD failure falls back to treating entire audio as speech.
+- Whisper failure still creates a placeholder transcript if needed.
+- Missing pyannote/HF token falls back to heuristic diarization.
+- Text emotion failure falls back to neutral emotion.
+- Intent failure falls back to small talk.
+- spaCy failure falls back to no entities.
+- Keyword/topic failure allows pipeline to continue.
+- Acoustic emotion failure falls back to neutral and still extracts prosody.
+- Sound classifier failure returns no sound events.
+- Missing Llama model falls back to heuristic summary, scoring, risks, and key moments.
+- WebSocket stream has idle timeout protection.
+- WebSocket stream has maximum buffer protection.
+- Upload validates size and file type.
+
+
+24. Setup, Testing, and Deployment Support
+
+- Linux/macOS setup script.
+- Windows setup batch script.
+- PyTorch CUDA 12.1 installation guidance.
+- Model download script for Llama and PANNs weights.
+- GPU check script.
+- Pipeline test script for sample audio.
+- Backend smoke import script.
+- System validation script.
+- Diarization test script.
+- Test assets for diarization.
+- Local development instructions for backend and frontend.
+- Production build/start instructions.
+- Vercel frontend deployment note.
+- Backend can run locally with CUDA or on CPU-only hosts with slower inference.
+
+
+25. Technology Stack
+
+- Frontend: Next.js 14 App Router, React, TypeScript, Tailwind CSS, shadcn/ui-style components, Recharts, lucide-react, react-dropzone.
+- Backend: FastAPI, SQLite, Python threaded job runner.
+- Speech recognition: faster-whisper.
+- Speaker diarization: pyannote.audio with heuristic fallback.
+- Voice activity detection: Silero VAD.
+- Text emotion: Hugging Face transformers.
+- Intent classification: zero-shot DistilBART MNLI.
+- Entity extraction: spaCy transformer model.
+- Keywords: KeyBERT and sentence-transformers with heuristic fallback.
+- Topics: BERTopic with TF-IDF fallback.
+- Acoustic emotion: SpeechBrain wav2vec2 IEMOCAP model.
+- Sound events: PANNs CNN14 / AudioSet.
+- Prosody: librosa and optional parselmouth.
+- LLM intelligence: llama.cpp CPU inference.
+- GPU support: PyTorch CUDA and NVML-compatible status reporting.
+
+
+26. Pitch-Ready Summary
+
+Vecna AI is not just a transcription tool. It is a local, privacy-friendly conversation intelligence system that turns meeting audio into a structured business report. It identifies who spoke, what they said, what they meant, how they sounded, where hesitation or pressure occurred, what risks appeared, which action items were created, how balanced the conversation was, and whether the deal or discussion is ready to move forward.
